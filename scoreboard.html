@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>计分板</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 400px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 30px;
+            padding: 40px 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        h1 {
+            color: white;
+            text-align: center;
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 40px;
+            letter-spacing: -0.5px;
+        }
+
+        .sport-option {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .sport-option::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .sport-option:hover::before {
+            left: 100%;
+        }
+
+        .sport-option:hover {
+            transform: translateY(-2px);
+            background: rgba(255, 255, 255, 0.25);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        .sport-option:active {
+            transform: translateY(0);
+        }
+
+        .sport-name {
+            color: white;
+            font-size: 18px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .sport-icon {
+            width: 40px;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 30px;
+            padding: 40px 30px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: modalSlideIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes modalSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .modal-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .modal-title {
+            color: #1a1a1a;
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .modal-subtitle {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            color: #333;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 15px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 15px;
+            font-size: 16px;
+            transition: all 0.3s;
+            background: rgba(255, 255, 255, 0.8);
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn-container {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 15px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .player-list {
+            margin-top: 20px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .player-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 10px;
+            margin-bottom: 8px;
+        }
+
+        .player-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .player-number {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .player-name {
+            color: #333;
+            font-size: 14px;
+        }
+
+        .remove-player {
+            background: #ff4757;
+            color: white;
+            border: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* Liquid effect animation */
+        @keyframes liquidFloat {
+            0%, 100% {
+                transform: translateY(0px);
+            }
+            50% {
+                transform: translateY(-5px);
+            }
+        }
+
+        .sport-option:nth-child(odd) {
+            animation: liquidFloat 3s ease-in-out infinite;
+        }
+
+        .sport-option:nth-child(even) {
+            animation: liquidFloat 3s ease-in-out infinite 1.5s;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>选择运动项目</h1>
+        
+        <div class="sport-option" onclick="openBasketballModal('5v5')">
+            <div class="sport-name">
+                <div class="sport-icon">🏀</div>
+                <span>篮球 5v5</span>
+            </div>
+        </div>
+
+        <div class="sport-option" onclick="openBasketballModal('3v3')">
+            <div class="sport-name">
+                <div class="sport-icon">🏀</div>
+                <span>篮球 3v3</span>
+            </div>
+        </div>
+
+        <div class="sport-option" onclick="openBasketballModal('4v4')">
+            <div class="sport-name">
+                <div class="sport-icon">🏀</div>
+                <span>篮球 4v4</span>
+            </div>
+        </div>
+
+        <div class="sport-option" onclick="selectSport('乒乓球')">
+            <div class="sport-name">
+                <div class="sport-icon">🏓</div>
+                <span>乒乓球</span>
+            </div>
+        </div>
+
+        <div class="sport-option" onclick="selectSport('羽毛球')">
+            <div class="sport-name">
+                <div class="sport-icon">🏸</div>
+                <span>羽毛球</span>
+            </div>
+        </div>
+
+        <div class="sport-option" onclick="selectSport('网球')">
+            <div class="sport-name">
+                <div class="sport-icon">🎾</div>
+                <span>网球</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Basketball Player Input Modal -->
+    <div class="modal" id="basketballModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="basketballTitle">篮球计分</h2>
+                <p class="modal-subtitle">请输入球员信息</p>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">球员号码</label>
+                <input type="number" class="form-input" id="playerNumber" placeholder="例如：23" min="0" max="99">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">球员姓名</label>
+                <input type="text" class="form-input" id="playerName" placeholder="例如：詹姆斯">
+            </div>
+
+            <div class="btn-container">
+                <button class="btn btn-primary" onclick="addPlayer()">添加球员</button>
+                <button class="btn btn-secondary" onclick="closeModal('basketballModal')">取消</button>
+            </div>
+
+            <div class="player-list" id="playerList"></div>
+
+            <div class="btn-container" id="startGameBtn" style="display: none;">
+                <button class="btn btn-primary" onclick="startGame()" style="width: 100%;">开始比赛</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentMode = '';
+        let players = [];
+
+        function openBasketballModal(mode) {
+            currentMode = mode;
+            document.getElementById('basketballTitle').textContent = `篮球 ${mode}`;
+            document.getElementById('basketballModal').classList.add('active');
+            players = [];
+            updatePlayerList();
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+            document.getElementById('playerNumber').value = '';
+            document.getElementById('playerName').value = '';
+        }
+
+        function addPlayer() {
+            const number = document.getElementById('playerNumber').value;
+            const name = document.getElementById('playerName').value;
+
+            if (!number || !name) {
+                alert('请填写完整的球员信息');
+                return;
+            }
+
+            // Check for duplicate number
+            if (players.some(p => p.number === number)) {
+                alert('该号码已被使用');
+                return;
+            }
+
+            players.push({ number, name });
+            document.getElementById('playerNumber').value = '';
+            document.getElementById('playerName').value = '';
+            updatePlayerList();
+        }
+
+        function removePlayer(index) {
+            players.splice(index, 1);
+            updatePlayerList();
+        }
+
+        function updatePlayerList() {
+            const playerList = document.getElementById('playerList');
+            const startGameBtn = document.getElementById('startGameBtn');
+
+            if (players.length === 0) {
+                playerList.innerHTML = '<p style="text-align: center; color: #999; padding: 20px;">暂无球员</p>';
+                startGameBtn.style.display = 'none';
+                return;
+            }
+
+            playerList.innerHTML = players.map((player, index) => `
+                <div class="player-item">
+                    <div class="player-info">
+                        <div class="player-number">${player.number}</div>
+                        <span class="player-name">${player.name}</span>
+                    </div>
+                    <button class="remove-player" onclick="removePlayer(${index})">×</button>
+                </div>
+            `).join('');
+
+            startGameBtn.style.display = 'flex';
+        }
+
+        function startGame() {
+            alert(`开始 ${currentMode} 比赛！\n球员数量：${players.length}\n准备进入计分界面...`);
+            // Here you would navigate to the actual scoring interface
+            closeModal('basketballModal');
+        }
+
+        function selectSport(sport) {
+            alert(`选择 ${sport}，即将进入计分界面...`);
+            // Here you would navigate to the specific sport scoring interface
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('basketballModal');
+            if (event.target === modal) {
+                closeModal('basketballModal');
+            }
+        }
+
+        // Add enter key support for adding players
+        document.getElementById('playerName').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                addPlayer();
+            }
+        });
+    </script>
+</body>
+</html>
